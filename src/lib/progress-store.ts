@@ -38,6 +38,17 @@ function persist() {
     /* Quota/private mode: retain the in-memory copy. */
   }
 }
+/** JSON with object keys sorted, so key order (e.g. from jsonb) does not matter. */
+function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_, v: unknown) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : v,
+  );
+}
+function sameSave(remote: unknown, local: Save): boolean {
+  return remote != null && canonicalJson(remote) === canonicalJson(local);
+}
 export function readStoredSave(storageKey?: string): Save {
   if (typeof window === "undefined") return empty;
   try {
@@ -135,7 +146,15 @@ export async function activateSave(userId: string | null, force = false) {
   try {
     const remote = await transport.get();
     if (requestGeneration !== generation) return;
-    if (dirty && remote.revision !== revision) {
+    if (dirty && remote.revision !== revision && sameSave(remote.data, snapshot.save)) {
+      // The server applied our last save but the tab closed or navigated before
+      // the reply arrived. Adopt its revision instead of reporting a conflict.
+      revision = remote.revision;
+      dirty = false;
+      connected = true;
+      snapshot = { ...snapshot, ready: true, status: "saved" };
+      persist();
+    } else if (dirty && remote.revision !== revision) {
       snapshot = { ...snapshot, ready: true, status: "conflict" };
     } else {
       revision = remote.revision;

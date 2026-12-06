@@ -101,3 +101,34 @@ test("an old request cannot leak data after switching accounts", async () => {
   assert.equal(getSaveSnapshot().status, "guest");
   assert.equal(getSaveSnapshot().save.notes.secret, undefined);
 });
+test("a save the server applied but never acknowledged is not a conflict", async () => {
+  // The tab closed (or navigated) after the server stored revision 1 but before
+  // the browser recorded it: local storage still says dirty at revision 0.
+  const local = { ...progressSchema.parse({}), notes: { bilangan: "lost ack" } } as Save;
+  memory.set("sumbu-account-lost-ack", JSON.stringify(local));
+  memory.set("sumbu-account-lost-ack:sync", JSON.stringify({ revision: 0, dirty: true }));
+  // jsonb returns keys in a different order than the browser wrote them.
+  const remote = Object.fromEntries(Object.entries(local).reverse()) as Save;
+  setProgressTransport({
+    get: async () => ({ data: remote, revision: 1 }),
+    put: async () => ({ ok: false, revision: 0 }),
+  });
+  await activateSave("lost-ack");
+  assert.equal(getSaveSnapshot().status, "saved");
+  assert.deepEqual(JSON.parse(memory.get("sumbu-account-lost-ack:sync")!), {
+    revision: 1,
+    dirty: false,
+  });
+});
+test("different remote data at a newer revision is still a conflict", async () => {
+  const local = { ...progressSchema.parse({}), notes: { bilangan: "this device" } } as Save;
+  memory.set("sumbu-account-real-conflict", JSON.stringify(local));
+  memory.set("sumbu-account-real-conflict:sync", JSON.stringify({ revision: 0, dirty: true }));
+  setProgressTransport({
+    get: async () => ({ data: { ...local, notes: { bilangan: "other device" } }, revision: 1 }),
+    put: async () => ({ ok: false, revision: 0 }),
+  });
+  await activateSave("real-conflict");
+  assert.equal(getSaveSnapshot().status, "conflict");
+  assert.equal(getSaveSnapshot().save.notes.bilangan, "this device");
+});

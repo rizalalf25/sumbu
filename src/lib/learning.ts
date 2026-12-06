@@ -17,7 +17,7 @@ export const getProgress = createServerFn({ method: "GET" })
 
 export const putProgress = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .inputValidator(z.object({ data: progressSchema, revision: z.number().int().min(0) }))
+  .validator(z.object({ data: progressSchema, revision: z.number().int().min(0) }))
   .handler(async ({ context, data }) => {
     const { getSql } = await import("./db");
     const sql = await getSql();
@@ -60,9 +60,7 @@ export const listRooms = createServerFn({ method: "GET" })
 
 export const createRoom = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .inputValidator(
-    z.object({ name: z.string().trim().min(3).max(80), topicId: z.string().max(120) }),
-  )
+  .validator(z.object({ name: z.string().trim().min(3).max(80), topicId: z.string().max(120) }))
   .handler(async ({ context, data }) => {
     const { allTopics } = await import("./topics");
     if (!allTopics().some((t) => t.id === data.topicId)) throw new Error("Materi tidak ditemukan.");
@@ -82,7 +80,7 @@ export const createRoom = createServerFn({ method: "POST" })
 const roomInput = z.object({ roomId: z.string().uuid() });
 export const joinRoom = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .inputValidator(roomInput)
+  .validator(roomInput)
   .handler(async ({ context, data }) => {
     const { getSql } = await import("./db");
     const sql = await getSql();
@@ -99,7 +97,7 @@ export const joinRoom = createServerFn({ method: "POST" })
 
 export const getRoom = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .inputValidator(roomInput)
+  .validator(roomInput)
   .handler(async ({ context, data }) => {
     const { getSql } = await import("./db");
     const sql = await getSql();
@@ -124,7 +122,7 @@ export const getRoom = createServerFn({ method: "GET" })
 
 export const sendMessage = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .inputValidator(roomInput.extend({ body: z.string().trim().min(1).max(2000) }))
+  .validator(roomInput.extend({ body: z.string().trim().min(1).max(2000) }))
   .handler(async ({ context, data }) => {
     const { getSql } = await import("./db");
     const { randomUUID } = await import("node:crypto");
@@ -141,7 +139,7 @@ export const sendMessage = createServerFn({ method: "POST" })
 
 export const removeMessage = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .inputValidator(roomInput.extend({ messageId: z.string().uuid() }))
+  .validator(roomInput.extend({ messageId: z.string().uuid() }))
   .handler(async ({ context, data }) => {
     const { getSql } = await import("./db");
     const sql = await getSql();

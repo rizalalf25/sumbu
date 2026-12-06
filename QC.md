@@ -46,6 +46,14 @@ Belum ada URL publik atau pengujian terhadap PostgreSQL cloud/Vercel yang benar-
 
 Verifikasi email, reset password melalui email, panel admin seluruh situs, pelaporan penyalahgunaan, dan penghapusan akun mandiri belum tersedia. Ruang memakai polling 15 detik dan menampilkan 100 pesan terakhir. Batas fitur lainnya dijelaskan dalam panduan deployment.
 
+## Pembaruan dependensi — 6 Desember 2026
+
+- Semua dependency dinaikkan ke versi terbaru tanpa lompatan versi mayor (TanStack Start/Router, Vite, React, Tailwind, Zod, Playwright, dan lainnya). Kerentanan Vite, Zod, cross-spawn, minimatch, seroval, dan typescript-eslint tertutup.
+- TanStack Start 1.170 mengganti nama `.inputValidator()` menjadi `.validator()` pada server function.
+- Perbaikan sinkronisasi: bila server sudah menyimpan progres tetapi tab ditutup atau berpindah halaman sebelum balasan tiba, data yang sama di server kini diterima sebagai tersimpan, bukan konflik.
+- better-auth tetap di 1.6 (1.6.35). Versi 1.7 mengubah jalur callback OAuth broker. `npm audit` masih melaporkan better-auth; advisori itu hanya mengenai plugin oauth-proxy, magic-link, device-authorization, dan adapter Drizzle yang tidak dipakai SUMBU.
+- Hasil: typecheck dan lint bersih, 285 tes lulus (4 dilewati), build Vercel dan Node lulus, 15 alur full stack dan 8 alur Kode/LPDP lulus pada build produksi.
+
 ## Mengulang QC
 
 ```bash
